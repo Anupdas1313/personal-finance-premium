@@ -30,6 +30,8 @@ interface AuthContextType {
   logout: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name?: string) => Promise<void>;
+  resendVerificationEmail: (email: string, password: string) => Promise<boolean>;
+  checkVerificationAndSignIn: (email: string, password: string) => Promise<boolean>;
   signInWithGoogle: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateProfileName: (name: string) => Promise<void>;
@@ -97,10 +99,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signUp = async (email: string, password: string, name?: string) => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     if (name && userCredential.user) {
-        await updateProfile(userCredential.user, { displayName: name });
+      await updateProfile(userCredential.user, { displayName: name.trim() });
     }
     await sendEmailVerification(userCredential.user);
     await signOut(auth);
+  };
+
+  /**
+   * Resends the verification email. Returns true if the account is already verified
+   * (leaving the user signed in), or false if a new verification email was sent.
+   */
+  const resendVerificationEmail = async (email: string, password: string): Promise<boolean> => {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    await userCredential.user.reload();
+    if (userCredential.user.emailVerified) {
+      return true;
+    }
+    await sendEmailVerification(userCredential.user);
+    await signOut(auth);
+    return false;
+  };
+
+  /**
+   * Checks whether the user has verified their email and signs them in if so.
+   */
+  const checkVerificationAndSignIn = async (email: string, password: string): Promise<boolean> => {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    await userCredential.user.reload();
+    if (!userCredential.user.emailVerified) {
+      await signOut(auth);
+      return false;
+    }
+    return true;
   };
 
   const signInWithGoogle = async () => {
@@ -129,7 +159,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const contextValue = useMemo(() => ({
-    user, loading, logout, signIn, signUp, signInWithGoogle, resetPassword, updateProfileName, deleteAccount
+    user,
+    loading,
+    logout,
+    signIn,
+    signUp,
+    resendVerificationEmail,
+    checkVerificationAndSignIn,
+    signInWithGoogle,
+    resetPassword,
+    updateProfileName,
+    deleteAccount,
   }), [user, loading]);
 
   return (

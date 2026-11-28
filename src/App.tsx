@@ -84,10 +84,10 @@ function ProtectedRoute({ children, requireSetup = true }: { children: React.Rea
 
   React.useEffect(() => {
     if (user && !isSetupDone) {
-      // Give the sync engine up to 3 seconds to download the userSettings from Firestore
+      // Give the sync engine a brief window to download userSettings/accounts from Firestore
       const timer = setTimeout(() => {
         setIsCheckingCloud(false);
-      }, 3000);
+      }, 1800);
       return () => clearTimeout(timer);
     } else {
       setIsCheckingCloud(false);
@@ -106,7 +106,7 @@ function ProtectedRoute({ children, requireSetup = true }: { children: React.Rea
       return (
         <div className="min-h-screen bg-[#F4F7FF] dark:bg-[#0C0C0F] flex flex-col items-center justify-center gap-4">
           <div className="w-8 h-8 border-2 border-brand-green/30 border-t-brand-green rounded-full animate-spin"></div>
-          <p className="text-sm font-semibold text-neutral-500 animate-pulse">Checking cloud backups...</p>
+          <p className="text-sm font-semibold text-neutral-500 animate-pulse">Preparing your workspace...</p>
         </div>
       );
     }
